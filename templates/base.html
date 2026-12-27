@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{% block title %}摄影图片分享{% endblock %}</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    {% if enable_live2d %}
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='live2d/assets/waifu.css') }}">
+    {% endif %}
+    <style>
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f1f6fc 0%, #f9e8ff 100%);
+            transition: background 0.35s, color 0.35s;
+            display: flex;
+            flex-direction: column;
+        }
+        body.night-mode {
+            background: linear-gradient(135deg, #1d1e30 0%, #2d2948 100%);
+            color: #eaeaea;
+        }
+        main.page-main {
+            flex: 1 0 auto;
+        }
+        .btn-animated {
+            background: linear-gradient(90deg, #8e63f5, #5bb7ff 85%);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-weight: 500;
+            box-shadow: 0 2px 10px rgba(120, 90, 180, 0.14);
+            transition: background 0.28s, transform 0.16s, opacity 0.2s;
+        }
+        .btn-animated:hover {
+            color: #fff;
+            background: linear-gradient(90deg, #5bb7ff, #8e63f5 85%);
+            transform: translateY(-1px) scale(1.03);
+        }
+        .theme-switch {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            z-index: 1030;
+            background: rgba(255, 255, 255, 0.94);
+            color: #444;
+            border: none;
+            border-radius: 50%;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            cursor: pointer;
+            transition: background 0.25s, color 0.25s, transform 0.2s;
+        }
+        .theme-switch:hover {
+            background: #8e63f5;
+            color: #fff;
+            transform: scale(1.06);
+        }
+        body.night-mode .theme-switch {
+            background: #23243a;
+            color: #44cfff;
+        }
+        .site-footer {
+            width: 100%;
+            text-align: center;
+            padding: 16px 12px;
+            font-size: 0.92rem;
+            color: #6b5b95;
+            border-top: 1px solid rgba(166, 120, 255, 0.18);
+            margin-top: 40px;
+        }
+        body.night-mode .site-footer {
+            color: #a9b4d4;
+            border-top-color: rgba(120, 140, 200, 0.2);
+        }
+        {% if enable_live2d %}
+        .waifu {
+            position: fixed;
+            right: 20px;
+            bottom: 0;
+            z-index: 1020;
+        }
+        {% endif %}
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+{% block body_top %}{% endblock %}
+
+<button type="button" class="theme-switch" id="theme-switch" title="切换夜间模式" aria-label="切换夜间模式">
+    <i class="bi bi-moon-stars"></i>
+</button>
+
+<main class="page-main">
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+    <span>Image Showcase Gallery &middot; Built with Flask, Pillow &amp; WebP</span>
+</footer>
+
+{% if enable_live2d %}
+<div class="waifu">
+    <div class="waifu-tips"></div>
+    <canvas id="live2d" class="live2d" width="280" height="250"></canvas>
+    <div class="waifu-tool">
+        <span class="fui-home"></span>
+        <span class="fui-chat"></span>
+        <span class="fui-eye"></span>
+        <span class="fui-user"></span>
+        <span class="fui-photo"></span>
+        <span class="fui-info-circle"></span>
+        <span class="fui-cross"></span>
+    </div>
+</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+window.getCsrfToken = function () {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute('content') : '';
+};
+
+window.csrfFetch = function (url, options = {}) {
+    const headers = Object.assign(
+        {
+            'X-CSRF-Token': window.getCsrfToken(),
+            'X-Requested-With': 'fetch'
+        },
+        options.headers || {}
+    );
+    return fetch(url, Object.assign({}, options, { headers }));
+};
+
+(function initThemeToggle() {
+    const btn = document.getElementById('theme-switch');
+    const applyState = (isNight) => {
+        document.body.classList.toggle('night-mode', isNight);
+        btn.innerHTML = isNight
+            ? '<i class="bi bi-brightness-high"></i>'
+            : '<i class="bi bi-moon-stars"></i>';
+    };
+    const saved = localStorage.getItem('themeNightMode') === '1';
+    applyState(saved);
+    btn.addEventListener('click', function () {
+        const next = !document.body.classList.contains('night-mode');
+        localStorage.setItem('themeNightMode', next ? '1' : '0');
+        applyState(next);
+    });
+})();
+</script>
+{% block extra_js %}{% endblock %}
+{% if enable_live2d %}
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.4/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jquery-ui-dist@1.13.2/jquery-ui.min.js"></script>
+<script src="{{ url_for('static', filename='live2d/assets/waifu-tips.js') }}"></script>
+<script src="{{ url_for('static', filename='live2d/assets/live2d.js') }}"></script>
+<script>
+    live2d_settings['modelId'] = 0;
+    live2d_settings['modelTexturesId'] = 0;
+    live2d_settings['waifuDraggable'] = 'true';
+    live2d_settings['canSwitchModel'] = 'true';
+    live2d_settings['canSwitchTextures'] = 'true';
+    live2d_settings['canCloseLive2d'] = 'true';
+    initModel("{{ url_for('static', filename='live2d/assets/waifu-tips.json') }}");
+</script>
+{% endif %}
+</body>
+</html>

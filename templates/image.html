@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+{% block title %}图片详情 - 摄影图片分享{% endblock %}
+
+{% block extra_css %}
+<style>
+    .detail-card {
+        box-shadow: 0 6px 24px rgba(100, 75, 160, 0.12);
+        border-radius: 16px;
+        border: none;
+        background: rgba(255, 255, 255, 0.94);
+        overflow: hidden;
+    }
+    body.night-mode .detail-card {
+        background: rgba(42, 44, 68, 0.94);
+        color: #eaeaea;
+    }
+    .detail-img {
+        width: 100%;
+        max-height: 70vh;
+        object-fit: contain;
+        background: #f5f5fa;
+    }
+    body.night-mode .detail-img {
+        background: #1a1b2c;
+    }
+    .from-uploader {
+        font-size: 0.98rem;
+        font-weight: 600;
+        border-radius: 8px;
+        padding: 0.35em 1em;
+        background: linear-gradient(90deg, #8e63f5, #5bb7ff 85%);
+        color: #fff;
+        display: inline-block;
+    }
+    .exif-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 12px 0;
+    }
+    .exif-badge {
+        background: rgba(142, 99, 245, 0.1);
+        color: #5437ab;
+        border-radius: 8px;
+        padding: 4px 10px;
+        font-size: 0.88rem;
+    }
+    body.night-mode .exif-badge {
+        background: rgba(84, 207, 255, 0.14);
+        color: #9ce0ff;
+    }
+    .comment-section {
+        background: rgba(250, 248, 255, 0.95);
+        border-radius: 14px;
+        padding: 1.5rem 1.25rem;
+        box-shadow: 0 4px 16px rgba(130, 100, 190, 0.08);
+    }
+    body.night-mode .comment-section {
+        background: rgba(38, 40, 62, 0.95);
+    }
+    .comment-item {
+        border-radius: 10px !important;
+        margin-bottom: 10px;
+        background: #fff;
+        border: 1px solid rgba(130, 100, 190, 0.15);
+    }
+    body.night-mode .comment-item {
+        background: #2b2d44;
+        color: #eaeaea;
+        border-color: rgba(140, 160, 210, 0.18);
+    }
+    .comment-text {
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-5">
+    <a href="{{ url_for('index') }}" class="btn btn-animated mb-3">
+        <i class="bi bi-arrow-left me-1"></i>返回首页
+    </a>
+
+    <div class="card detail-card mb-4">
+        <img
+            src="{{ url_for('static', filename='uploads/' + image.filename) }}"
+            class="detail-img"
+            alt="{{ image.uploader_name or '匿名' }} 上传的摄影作品"
+            id="main-image"
+        >
+        <div class="card-body">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <span class="from-uploader">From: <b>{{ image.uploader_name or '匿名' }}</b></span>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="likeImage({{ image.id }})">
+                    <i class="bi bi-heart me-1"></i>点赞 (<span id="detail-like-count">{{ image.likes }}</span>)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-info" onclick="toggleLikeUsers({{ image.id }})">
+                    查看点赞用户
+                </button>
+                <a href="{{ url_for('download', filename=image.filename) }}" class="btn btn-sm btn-outline-success">
+                    下载
+                </a>
+                {% if image.can_delete %}
+                <button type="button" class="btn btn-sm btn-outline-danger ms-auto" onclick="deleteImage({{ image.id }})">
+                    删除图片
+                </button>
+                {% endif %}
+            </div>
+
+            <div id="like-users-{{ image.id }}" class="collapse mt-2"></div>
+
+            {% if exif_display %}
+            <div class="exif-grid">
+                {% for label, value in exif_display %}
+                <span class="exif-badge"><strong>{{ label }}：</strong>{{ value }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <p class="text-muted small mb-0 mt-2">上传时间：{{ image.upload_time }}</p>
+        </div>
+    </div>
+
+    <div class="comment-section">
+        <h4 class="mb-3">评论区</h4>
+        {% if username %}
+        <form method="post" action="{{ url_for('comment', image_id=image.id) }}" class="mb-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="parent_id" value="">
+            <div class="d-flex flex-column flex-sm-row gap-2 align-items-stretch align-items-sm-start">
+                <textarea name="comment" maxlength="2000" class="form-control" required placeholder="留下你的评论（支持纯文本，已开启 XSS 转义保护）" rows="2"></textarea>
+                <button type="submit" class="btn btn-animated text-nowrap">发表评论</button>
+            </div>
+        </form>
+        {% else %}
+        <form method="post" action="{{ url_for('set_username') }}" class="mb-3 d-flex flex-wrap align-items-center gap-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="text" name="username" maxlength="32" placeholder="设置昵称后即可评论" class="form-control form-control-sm" style="max-width:240px;" required>
+            <button type="submit" class="btn btn-sm btn-animated">保存</button>
+        </form>
+        {% endif %}
+
+        {% if comments %}
+        <ul class="list-group mt-3">
+            {% for cmt in comments %}
+            <li class="list-group-item comment-item">
+                <div class="small text-muted mb-1">
+                    <strong>{{ cmt.username or '匿名' }}</strong> &middot; {{ cmt.comment_time }}
+                </div>
+                <div class="comment-text">{{ cmt.comment }}</div>
+                <div class="mt-2 d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="showReply({{ cmt.id }})">回复</button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="likeComment({{ cmt.id }})">
+                        点赞 (<span id="comment-like-{{ cmt.id }}">{{ cmt.likes }}</span>)
+                    </button>
+                    {% if cmt.can_delete %}
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteComment({{ cmt.id }})">删除</button>
+                    {% endif %}
+                </div>
+
+                {% if cmt.replies %}
+                <ul class="list-group mt-2">
+                    {% for subcmt in cmt.replies %}
+                    <li class="list-group-item comment-item mb-1">
+                        <div class="small text-muted mb-1">
+                            <strong>{{ subcmt.username or '匿名' }}</strong> 回复 &middot; {{ subcmt.comment_time }}
+                        </div>
+                        <div class="comment-text">{{ subcmt.comment }}</div>
+                        <div class="mt-2 d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="likeComment({{ subcmt.id }})">
+                                点赞 (<span id="comment-like-{{ subcmt.id }}">{{ subcmt.likes }}</span>)
+                            </button>
+                            {% if subcmt.can_delete %}
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteComment({{ subcmt.id }})">删除</button>
+                            {% endif %}
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+
+                <form method="post" action="{{ url_for('comment', image_id=image.id) }}" id="reply-form-{{ cmt.id }}" style="display:none;" class="mt-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="parent_id" value="{{ cmt.id }}">
+                    <div class="mb-2">
+                        <textarea name="comment" maxlength="2000" class="form-control form-control-sm" required placeholder="回复内容" rows="2"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-animated">发表回复</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted mb-0">暂无评论，快来抢沙发吧。</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showReply(commentId) {
+    const form = document.getElementById('reply-form-' + commentId);
+    if (form) form.style.display = form.style.display === 'none' ? 'block' : 'none';
+}
+
+function likeImage(imageId) {
+    window.csrfFetch('/like/' + imageId, { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                const el = document.getElementById('detail-like-count');
+                el.textContent = parseInt(el.textContent, 10) + 1;
+            } else if (data.message) {
+                alert(data.message);
+            }
+        });
+}
+
+function likeComment(commentId) {
+    window.csrfFetch('/comment_like/' + commentId, { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                const el = document.getElementById('comment-like-' + commentId);
+                el.textContent = parseInt(el.textContent, 10) + 1;
+            } else if (data.message) {
+                alert(data.message);
+            }
+        });
+}
+
+function deleteComment(commentId) {
+    if (!confirm('确定要删除该评论吗？')) return;
+    window.csrfFetch('/delete_comment/' + commentId, { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert(data.message || '删除失败');
+            }
+        });
+}
+
+function deleteImage(imageId) {
+    if (!confirm('确定要删除该图片吗？')) return;
+    window.csrfFetch('/delete/' + imageId, { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                location.href = "{{ url_for('index') }}";
+            } else {
+                alert(data.message || '删除失败');
+            }
+        });
+}
+
+function toggleLikeUsers(imageId) {
+    const div = document.getElementById('like-users-' + imageId);
+    if (div.classList.contains('show')) {
+        div.classList.remove('show');
+        div.replaceChildren();
+        return;
+    }
+    fetch('/like_users/' + imageId)
+        .then(res => res.json())
+        .then(users => {
+            const box = document.createElement('div');
+            box.className = 'card card-body py-2 px-3 small';
+            if (!Array.isArray(users) || users.length === 0) {
+                box.textContent = '暂无点赞';
+            } else {
+                users.forEach((name, idx) => {
+                    const span = document.createElement('span');
+                    span.textContent = String(name);
+                    box.appendChild(span);
+                    if (idx < users.length - 1) {
+                        box.appendChild(document.createElement('br'));
+                    }
+                });
+            }
+            div.replaceChildren(box);
+            div.classList.add('show');
+        });
+}
+</script>
+{% endblock %}

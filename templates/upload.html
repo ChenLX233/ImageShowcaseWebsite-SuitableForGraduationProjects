@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}上传图片 - 摄影图片分享{% endblock %}
+
+{% block extra_css %}
+<style>
+    .upload-card {
+        max-width: 500px;
+        margin: 48px auto;
+        border-radius: 20px;
+        box-shadow: 0 8px 32px rgba(120, 90, 180, 0.14);
+        background: rgba(255, 255, 255, 0.96);
+        padding: 2.2rem 2rem;
+    }
+    body.night-mode .upload-card {
+        background: rgba(42, 44, 68, 0.96);
+        color: #eaeaea;
+    }
+    .upload-title {
+        font-size: 1.9rem;
+        font-weight: 700;
+        margin-bottom: 0.75rem;
+        color: #7c52f2;
+    }
+    body.night-mode .upload-title {
+        color: #54cfff;
+    }
+    .size-tip {
+        color: #7a6c9d;
+        font-size: 0.88rem;
+        margin-top: 0.45rem;
+    }
+    body.night-mode .size-tip {
+        color: #b5c6e8;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="upload-card">
+        <div class="upload-title">上传摄影图片</div>
+
+        {% if error %}
+        <div class="alert alert-danger py-2" role="alert">{{ error }}</div>
+        {% endif %}
+
+        {% if username %}
+        <div class="mb-3 text-muted">当前昵称：<b>{{ username }}</b></div>
+        {% else %}
+        <form method="post" action="{{ url_for('set_username') }}" class="mb-3 d-flex flex-wrap gap-2 align-items-center">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="text" name="username" maxlength="32" placeholder="先设置您的昵称（可选）" class="form-control form-control-sm" style="max-width:220px;" required>
+            <button type="submit" class="btn btn-sm btn-animated">保存</button>
+        </form>
+        {% endif %}
+
+        <form method="post" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="mb-3">
+                <label class="form-label" for="upload-file">选择图片文件</label>
+                <input
+                    type="file"
+                    name="file"
+                    accept="image/png,image/jpeg,image/gif,image/webp"
+                    required
+                    class="form-control"
+                    id="upload-file"
+                >
+                <div class="size-tip">
+                    支持 JPG / PNG / GIF / WebP，最大 12MB，2 分钟内限传一次。<br>
+                    上传后会自动生成 WebP 缩略图并剥离 GPS 等隐私元数据。
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-animated">上传</button>
+                <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">返回首页</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('upload-file').addEventListener('change', function (e) {
+    const file = e.target.files[0];
+    if (file && file.size > 12 * 1024 * 1024) {
+        alert('图片大小不能超过 12MB');
+        e.target.value = '';
+    }
+});
+</script>
+{% endblock %}

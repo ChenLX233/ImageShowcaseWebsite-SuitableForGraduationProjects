@@ -1,0 +1,32 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Runtime database & user uploads
+database.db
+database.db-journal
+database.db-wal
+database.db-shm
+data/
+static/uploads/*
+!static/uploads/.gitkeep
+static/thumbnails/*
+!static/thumbnails/.gitkeep
+
+# Generated server stats / local logs
+static/report.html
+*.log
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

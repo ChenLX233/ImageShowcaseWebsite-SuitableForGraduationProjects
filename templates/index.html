@@ -1,0 +1,385 @@
+{% extends "base.html" %}
+{% block title %}摄影图片分享{% endblock %}
+
+{% block extra_css %}
+<style>
+    #particles-js {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+    }
+    #admin-activator {
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: 56px;
+        height: 56px;
+        z-index: 1035;
+        cursor: pointer;
+    }
+    #admin-panel {
+        position: fixed;
+        top: 12px;
+        right: 16px;
+        z-index: 1040;
+        background: rgba(255, 255, 255, 0.96);
+        border-radius: 12px;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+        padding: 10px 14px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s;
+    }
+    #admin-panel.show {
+        opacity: 1;
+        pointer-events: auto;
+    }
+    body.night-mode #admin-panel {
+        background: rgba(38, 40, 62, 0.96);
+        color: #eaeaea;
+    }
+    .title-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-bottom: 0.75rem;
+    }
+    .main-title {
+        font-size: 2rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        color: #7c52f2;
+        margin: 0;
+    }
+    body.night-mode .main-title {
+        color: #54cfff;
+    }
+    .username-info {
+        font-size: 1rem;
+        color: #6b52aa;
+        margin-bottom: 1rem;
+    }
+    body.night-mode .username-info {
+        color: #82d4ff;
+    }
+    .masonry {
+        column-count: 3;
+        column-gap: 1.2rem;
+    }
+    @media (max-width: 991.98px) {
+        .masonry { column-count: 2; }
+    }
+    @media (max-width: 575.98px) {
+        .masonry { column-count: 1; }
+    }
+    .masonry-item {
+        display: inline-block;
+        width: 100%;
+        margin-bottom: 1.2rem;
+        vertical-align: top;
+        break-inside: avoid;
+        animation: fadeinUp 0.55s cubic-bezier(.4, 0, .2, 1);
+    }
+    @keyframes fadeinUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .gallery-card {
+        border-radius: 18px;
+        border: 2px solid transparent;
+        background: rgba(255, 255, 255, 0.88);
+        box-shadow: 0 8px 28px rgba(100, 75, 160, 0.14);
+        transition: transform 0.2s cubic-bezier(.4, 0, .2, 1), box-shadow 0.2s, border-color 0.18s, background 0.3s;
+        overflow: hidden;
+    }
+    .gallery-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 14px 36px rgba(90, 60, 160, 0.24);
+    }
+    body.night-mode .gallery-card {
+        background: rgba(42, 44, 68, 0.88);
+        color: #eaeaea;
+    }
+    .card-img-top {
+        width: 100%;
+        height: auto;
+        display: block;
+        opacity: 0;
+        filter: blur(10px);
+        transition: filter 0.38s ease, opacity 0.38s ease;
+    }
+    .card-img-top.loaded {
+        opacity: 1;
+        filter: blur(0);
+    }
+    .card-meta {
+        font-size: 0.88rem;
+        color: #666;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 10px;
+        margin-bottom: 0.5rem;
+    }
+    body.night-mode .card-meta {
+        color: #b5c6e8;
+    }
+    .like-btn.liked {
+        animation: likePulse 0.38s ease;
+        background: #ff5ca8 !important;
+        color: #fff !important;
+        border-color: #ff5ca8 !important;
+    }
+    @keyframes likePulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.18); }
+        100% { transform: scale(1); }
+    }
+    .empty-state {
+        text-align: center;
+        padding: 4rem 1rem;
+        color: #776a96;
+    }
+    body.night-mode .empty-state {
+        color: #a9b4d4;
+    }
+    .exif-chip {
+        font-size: 0.78rem;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(124, 82, 242, 0.12);
+        color: #5b3bb8;
+    }
+    body.night-mode .exif-chip {
+        background: rgba(84, 207, 255, 0.16);
+        color: #9ce0ff;
+    }
+</style>
+{% endblock %}
+
+{% block body_top %}
+<div id="particles-js"></div>
+<div id="admin-activator" aria-hidden="true"></div>
+<div id="admin-panel">
+    {% if is_admin %}
+    <form method="post" action="{{ url_for('admin_logout') }}" class="mb-0">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn btn-warning btn-sm">退出管理员</button>
+    </form>
+    {% else %}
+    <form method="post" action="{{ url_for('admin_login') }}" class="d-flex align-items-center mb-0 gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="password" name="admin_password" placeholder="管理员密码" class="form-control form-control-sm" style="width:130px;">
+        <button type="submit" class="btn btn-sm btn-secondary">登录</button>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="title-row">
+        <h1 class="main-title">摄影图片分享</h1>
+        <a href="{{ url_for('upload') }}" class="btn btn-animated">
+            <i class="bi bi-cloud-upload me-1"></i>上传图片
+        </a>
+        {% if total_images %}
+        <span class="text-muted small ms-auto">共 {{ total_images }} 张作品</span>
+        {% endif %}
+    </div>
+
+    {% if username %}
+    <div class="username-info">你好，<b>{{ username }}</b>！</div>
+    {% else %}
+    <form method="post" action="{{ url_for('set_username') }}" class="mb-3 d-flex flex-wrap align-items-center gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="text" name="username" maxlength="32" placeholder="设置您的昵称" class="form-control form-control-sm" style="max-width:220px;" required>
+        <button type="submit" class="btn btn-sm btn-animated">保存</button>
+    </form>
+    {% endif %}
+
+    {% if images %}
+    <div class="masonry" id="masonry-list">
+        {% for img in images %}
+        {% set img_src = url_for('static', filename='thumbnails/' + img.thumb) if img.thumb else url_for('static', filename='uploads/' + img.filename) %}
+        <div class="masonry-item">
+            <div class="card gallery-card" id="card-{{ img.id }}">
+                <a href="{{ url_for('image_detail', image_id=img.id) }}">
+                    <img
+                        src="{{ img_src }}"
+                        class="card-img-top"
+                        alt="{{ img.uploader_name or '匿名' }} 上传的摄影作品"
+                        loading="lazy"
+                        decoding="async"
+                        id="img-{{ img.id }}"
+                    >
+                </a>
+                <div class="card-body p-3">
+                    <div class="card-meta">
+                        <span><i class="bi bi-person-circle me-1"></i>{{ img.uploader_name or '匿名' }}</span>
+                        <span><i class="bi bi-clock me-1"></i>{{ img.upload_time }}</span>
+                    </div>
+                    {% if img.camera_model or img.focal_length or img.aperture %}
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        {% if img.focal_length %}<span class="exif-chip">{{ img.focal_length }}</span>{% endif %}
+                        {% if img.aperture %}<span class="exif-chip">{{ img.aperture }}</span>{% endif %}
+                        {% if img.iso %}<span class="exif-chip">{{ img.iso }}</span>{% endif %}
+                    </div>
+                    {% endif %}
+                    <div class="d-flex align-items-center flex-wrap gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-danger like-btn" onclick="likeImage({{ img.id }}, this)">
+                            <i class="bi bi-heart me-1"></i><span id="like-count-{{ img.id }}">{{ img.likes }}</span>
+                        </button>
+                        <a href="{{ url_for('download', filename=img.filename) }}" class="btn btn-sm btn-outline-success">下载</a>
+                        {% if img.can_delete %}
+                        <button type="button" class="btn btn-sm btn-outline-danger ms-auto" onclick="deleteImage({{ img.id }})">删除</button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if total_pages > 1 %}
+    <nav aria-label="分页导航" class="mt-4 d-flex justify-content-center">
+        <ul class="pagination">
+            <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('index', page=page-1) }}">上一页</a>
+            </li>
+            {% for p in range(1, total_pages + 1) %}
+            <li class="page-item {% if p == page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('index', page=p) }}">{{ p }}</a>
+            </li>
+            {% endfor %}
+            <li class="page-item {% if page >= total_pages %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('index', page=page+1) }}">下一页</a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-images display-4 d-block mb-3"></i>
+        <p class="mb-3">还没有上传任何作品，来发布第一张吧。</p>
+        <a href="{{ url_for('upload') }}" class="btn btn-animated">上传图片</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/particles.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/colorthief@2.3.2/dist/color-thief.umd.js"></script>
+<script>
+if (window.particlesJS) {
+    particlesJS.load('particles-js', "{{ url_for('static', filename='particles.json') }}", function () {});
+}
+
+function likeImage(imageId, btn) {
+    window.csrfFetch('/like/' + imageId, { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                const countElem = document.getElementById('like-count-' + imageId);
+                countElem.textContent = parseInt(countElem.textContent, 10) + 1;
+                btn.classList.add('liked');
+                setTimeout(() => btn.classList.remove('liked'), 400);
+            } else if (data.message) {
+                alert(data.message);
+            }
+        })
+        .catch(() => alert('请求失败，请稍后重试'));
+}
+
+function deleteImage(imageId) {
+    if (!confirm('确定要删除该图片吗？')) return;
+    window.csrfFetch('/delete/' + imageId, { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                const card = document.getElementById('card-' + imageId);
+                if (card && card.closest('.masonry-item')) {
+                    card.closest('.masonry-item').remove();
+                } else {
+                    location.reload();
+                }
+            } else {
+                alert(data.message || '删除失败，您没有权限！');
+            }
+        })
+        .catch(() => alert('请求失败，请稍后重试'));
+}
+
+function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0;
+    const l = (max + min) / 2;
+    if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+            case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+            case g: h = (b - r) / d + 2; break;
+            case b: h = (r - g) / d + 4; break;
+        }
+        h /= 6;
+    }
+    return [h * 360, s, l];
+}
+
+function getNiceBorderColor(rgb) {
+    let [h, s, l] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+    if ((h >= 20 && h <= 55) || l < 0.35) {
+        h = 248;
+        s = 0.72;
+        l = 0.66;
+    } else {
+        s = Math.max(s, 0.6);
+        l = Math.min(Math.max(l, 0.5), 0.76);
+    }
+    return `hsl(${h.toFixed(0)}, ${(s * 100).toFixed(0)}%, ${(l * 100).toFixed(0)}%)`;
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    const colorThief = window.ColorThief ? new ColorThief() : null;
+    document.querySelectorAll('.card-img-top').forEach(function (img) {
+        const onLoaded = () => {
+            img.classList.add('loaded');
+            if (!colorThief) return;
+            try {
+                if (img.naturalWidth > 0) {
+                    const borderStr = getNiceBorderColor(colorThief.getColor(img));
+                    const card = img.closest('.gallery-card');
+                    if (card) {
+                        card.addEventListener('mouseenter', () => { card.style.borderColor = borderStr; });
+                        card.addEventListener('mouseleave', () => { card.style.borderColor = 'transparent'; });
+                    }
+                }
+            } catch (_) {
+                // Ignore cross-origin / sampling errors gracefully.
+            }
+        };
+        if (img.complete && img.naturalWidth !== 0) {
+            onLoaded();
+        } else {
+            img.addEventListener('load', onLoaded, { once: true });
+        }
+    });
+
+    // Subtle corner-hover admin panel toggle.
+    const adminActivator = document.getElementById('admin-activator');
+    const adminPanel = document.getElementById('admin-panel');
+    let hideTimeout;
+    const show = () => { clearTimeout(hideTimeout); adminPanel.classList.add('show'); };
+    const hide = () => { hideTimeout = setTimeout(() => adminPanel.classList.remove('show'), 320); };
+    adminActivator.addEventListener('mouseenter', show);
+    adminActivator.addEventListener('mouseleave', hide);
+    adminPanel.addEventListener('mouseenter', show);
+    adminPanel.addEventListener('mouseleave', hide);
+});
+</script>
+{% endblock %}
