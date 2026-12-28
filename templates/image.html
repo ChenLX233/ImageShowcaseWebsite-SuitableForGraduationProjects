@@ -1,200 +1,425 @@
 {% extends "base.html" %}
-{% block title %}图片详情 - 摄影图片分享{% endblock %}
+{% block title %}Frame #{{ image.id }} — Gallery{% endblock %}
 
 {% block extra_css %}
 <style>
-    .detail-card {
-        box-shadow: 0 6px 24px rgba(100, 75, 160, 0.12);
-        border-radius: 16px;
-        border: none;
-        background: rgba(255, 255, 255, 0.94);
-        overflow: hidden;
+    .detail-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
     }
-    body.night-mode .detail-card {
-        background: rgba(42, 44, 68, 0.94);
-        color: #eaeaea;
+
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: var(--text-muted);
+        transition: color 0.16s ease;
     }
-    .detail-img {
-        width: 100%;
-        max-height: 70vh;
+
+    .back-link:hover {
+        color: var(--text);
+    }
+
+    .back-link svg {
+        width: 15px;
+        height: 15px;
+    }
+
+    .detail-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        gap: 28px;
+        align-items: start;
+    }
+
+    /* Left photo stage */
+    .photo-stage {
+        background: var(--stage-bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        min-height: 360px;
+    }
+
+    .photo-stage img {
+        max-width: 100%;
+        max-height: 78vh;
+        width: auto;
+        height: auto;
+        display: block;
+        border-radius: 2px;
         object-fit: contain;
-        background: #f5f5fa;
     }
-    body.night-mode .detail-img {
-        background: #1a1b2c;
+
+    /* Right editorial sidebar */
+    .detail-sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
     }
-    .from-uploader {
-        font-size: 0.98rem;
+
+    .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 20px;
+    }
+
+    .author-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .author-name {
+        font-size: 15px;
         font-weight: 600;
-        border-radius: 8px;
-        padding: 0.35em 1em;
-        background: linear-gradient(90deg, #8e63f5, #5bb7ff 85%);
-        color: #fff;
-        display: inline-block;
+        letter-spacing: -0.01em;
     }
-    .exif-grid {
+
+    .author-date {
+        font-size: 11.5px;
+        color: var(--text-muted);
+        margin-top: 2px;
+    }
+
+    .action-row {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
-        margin: 12px 0;
+        margin-top: 14px;
     }
-    .exif-badge {
-        background: rgba(142, 99, 245, 0.1);
-        color: #5437ab;
-        border-radius: 8px;
-        padding: 4px 10px;
-        font-size: 0.88rem;
+
+    .like-users-box {
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: var(--radius-md);
+        background: var(--surface-subtle);
+        font-size: 12.5px;
+        color: var(--text-secondary);
+        display: none;
     }
-    body.night-mode .exif-badge {
-        background: rgba(84, 207, 255, 0.14);
-        color: #9ce0ff;
+
+    .like-users-box.open {
+        display: block;
     }
-    .comment-section {
-        background: rgba(250, 248, 255, 0.95);
-        border-radius: 14px;
-        padding: 1.5rem 1.25rem;
-        box-shadow: 0 4px 16px rgba(130, 100, 190, 0.08);
+
+    /* EXIF table */
+    .exif-title {
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin: 0 0 12px;
     }
-    body.night-mode .comment-section {
-        background: rgba(38, 40, 62, 0.95);
+
+    .exif-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
     }
+
+    .exif-cell-label {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-bottom: 2px;
+    }
+
+    .exif-cell-value {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text);
+        word-break: break-word;
+    }
+
+    /* Comments */
+    .comments-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+    }
+
+    .comments-title {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .comment-form {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .comment-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
     .comment-item {
-        border-radius: 10px !important;
-        margin-bottom: 10px;
-        background: #fff;
-        border: 1px solid rgba(130, 100, 190, 0.15);
+        padding-top: 14px;
+        border-top: 1px solid var(--border);
     }
-    body.night-mode .comment-item {
-        background: #2b2d44;
-        color: #eaeaea;
-        border-color: rgba(140, 160, 210, 0.18);
+
+    .comment-item:first-child {
+        padding-top: 4px;
+        border-top: none;
     }
-    .comment-text {
+
+    .comment-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 4px;
+    }
+
+    .comment-author {
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .comment-time {
+        font-size: 11px;
+        color: var(--text-muted);
+    }
+
+    .comment-body {
+        font-size: 13.5px;
+        color: var(--text-secondary);
         white-space: pre-wrap;
         word-break: break-word;
+        line-height: 1.55;
+    }
+
+    .comment-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 6px;
+    }
+
+    .text-action {
+        background: none;
+        border: none;
+        padding: 0;
+        font-size: 12px;
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: color 0.14s ease;
+    }
+
+    .text-action:hover {
+        color: var(--text);
+    }
+
+    .text-action.danger:hover {
+        color: var(--danger);
+    }
+
+    .reply-list {
+        list-style: none;
+        margin: 10px 0 0 12px;
+        padding: 0 0 0 12px;
+        border-left: 1px solid var(--border-strong);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .reply-form {
+        margin-top: 10px;
+        display: none;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .reply-form.open {
+        display: flex;
+    }
+
+    .empty-comments {
+        font-size: 13px;
+        color: var(--text-muted);
+        margin: 0;
+    }
+
+    @media (max-width: 960px) {
+        .detail-layout {
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+        .photo-stage {
+            padding: 12px;
+            min-height: 240px;
+        }
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="container mt-4 mb-5">
-    <a href="{{ url_for('index') }}" class="btn btn-animated mb-3">
-        <i class="bi bi-arrow-left me-1"></i>返回首页
+<div class="detail-topbar">
+    <a href="{{ url_for('index') }}" class="back-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6"></path>
+        </svg>
+        <span>返回展厅</span>
     </a>
+    <span class="mono" style="font-size:12px; color:var(--text-muted);">FRAME #{{ "%03d"|format(image.id) }}</span>
+</div>
 
-    <div class="card detail-card mb-4">
+<div class="detail-layout">
+    <div class="photo-stage">
         <img
             src="{{ url_for('static', filename='uploads/' + image.filename) }}"
-            class="detail-img"
             alt="{{ image.uploader_name or '匿名' }} 上传的摄影作品"
             id="main-image"
         >
-        <div class="card-body">
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                <span class="from-uploader">From: <b>{{ image.uploader_name or '匿名' }}</b></span>
-                <button type="button" class="btn btn-sm btn-outline-danger" onclick="likeImage({{ image.id }})">
-                    <i class="bi bi-heart me-1"></i>点赞 (<span id="detail-like-count">{{ image.likes }}</span>)
-                </button>
-                <button type="button" class="btn btn-sm btn-outline-info" onclick="toggleLikeUsers({{ image.id }})">
-                    查看点赞用户
-                </button>
-                <a href="{{ url_for('download', filename=image.filename) }}" class="btn btn-sm btn-outline-success">
-                    下载
-                </a>
+    </div>
+
+    <aside class="detail-sidebar">
+        <section class="panel">
+            <div class="author-row">
+                <div>
+                    <div class="author-name">{{ image.uploader_name or '匿名' }}</div>
+                    <div class="author-date mono">{{ image.upload_time }}</div>
+                </div>
                 {% if image.can_delete %}
-                <button type="button" class="btn btn-sm btn-outline-danger ms-auto" onclick="deleteImage({{ image.id }})">
-                    删除图片
-                </button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="deleteImage({{ image.id }})">删除</button>
                 {% endif %}
             </div>
 
-            <div id="like-users-{{ image.id }}" class="collapse mt-2"></div>
+            <div class="action-row">
+                <button type="button" class="btn btn-primary btn-sm" onclick="likeImage({{ image.id }})">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+                    </svg>
+                    <span class="mono" id="detail-like-count">{{ image.likes }}</span>
+                </button>
+                <a href="{{ url_for('download', filename=image.filename) }}" class="btn btn-outline btn-sm">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>下载</span>
+                </a>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="toggleLikeUsers({{ image.id }})">点赞记录</button>
+            </div>
 
-            {% if exif_display %}
+            <div id="like-users-{{ image.id }}" class="like-users-box"></div>
+        </section>
+
+        {% if exif_display %}
+        <section class="panel">
+            <h2 class="exif-title mono">Camera &amp; EXIF</h2>
             <div class="exif-grid">
                 {% for label, value in exif_display %}
-                <span class="exif-badge"><strong>{{ label }}：</strong>{{ value }}</span>
+                <div>
+                    <div class="exif-cell-label">{{ label }}</div>
+                    <div class="exif-cell-value mono">{{ value }}</div>
+                </div>
                 {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        <section class="panel">
+            <div class="comments-header">
+                <h2 class="comments-title">评论</h2>
+                <span class="mono" style="font-size:11.5px; color:var(--text-muted);">{{ comments|length }}</span>
+            </div>
+
+            {% if username %}
+            <form method="post" action="{{ url_for('comment', image_id=image.id) }}" class="comment-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="parent_id" value="">
+                <textarea name="comment" maxlength="2000" class="textarea" required placeholder="写下你的想法…"></textarea>
+                <div style="display:flex; justify-content:flex-end;">
+                    <button type="submit" class="btn btn-primary btn-sm">发表评论</button>
+                </div>
+            </form>
+            {% else %}
+            <div style="margin-bottom:14px;">
+                <button type="button" class="btn btn-outline btn-sm" style="width:100%;" onclick="window.openModal('profile-modal')">
+                    设置昵称后即可评论
+                </button>
             </div>
             {% endif %}
 
-            <p class="text-muted small mb-0 mt-2">上传时间：{{ image.upload_time }}</p>
-        </div>
-    </div>
-
-    <div class="comment-section">
-        <h4 class="mb-3">评论区</h4>
-        {% if username %}
-        <form method="post" action="{{ url_for('comment', image_id=image.id) }}" class="mb-3">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <input type="hidden" name="parent_id" value="">
-            <div class="d-flex flex-column flex-sm-row gap-2 align-items-stretch align-items-sm-start">
-                <textarea name="comment" maxlength="2000" class="form-control" required placeholder="留下你的评论（支持纯文本，已开启 XSS 转义保护）" rows="2"></textarea>
-                <button type="submit" class="btn btn-animated text-nowrap">发表评论</button>
-            </div>
-        </form>
-        {% else %}
-        <form method="post" action="{{ url_for('set_username') }}" class="mb-3 d-flex flex-wrap align-items-center gap-2">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <input type="text" name="username" maxlength="32" placeholder="设置昵称后即可评论" class="form-control form-control-sm" style="max-width:240px;" required>
-            <button type="submit" class="btn btn-sm btn-animated">保存</button>
-        </form>
-        {% endif %}
-
-        {% if comments %}
-        <ul class="list-group mt-3">
-            {% for cmt in comments %}
-            <li class="list-group-item comment-item">
-                <div class="small text-muted mb-1">
-                    <strong>{{ cmt.username or '匿名' }}</strong> &middot; {{ cmt.comment_time }}
-                </div>
-                <div class="comment-text">{{ cmt.comment }}</div>
-                <div class="mt-2 d-flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="showReply({{ cmt.id }})">回复</button>
-                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="likeComment({{ cmt.id }})">
-                        点赞 (<span id="comment-like-{{ cmt.id }}">{{ cmt.likes }}</span>)
-                    </button>
-                    {% if cmt.can_delete %}
-                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteComment({{ cmt.id }})">删除</button>
-                    {% endif %}
-                </div>
-
-                {% if cmt.replies %}
-                <ul class="list-group mt-2">
-                    {% for subcmt in cmt.replies %}
-                    <li class="list-group-item comment-item mb-1">
-                        <div class="small text-muted mb-1">
-                            <strong>{{ subcmt.username or '匿名' }}</strong> 回复 &middot; {{ subcmt.comment_time }}
-                        </div>
-                        <div class="comment-text">{{ subcmt.comment }}</div>
-                        <div class="mt-2 d-flex flex-wrap gap-2">
-                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="likeComment({{ subcmt.id }})">
-                                点赞 (<span id="comment-like-{{ subcmt.id }}">{{ subcmt.likes }}</span>)
-                            </button>
-                            {% if subcmt.can_delete %}
-                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteComment({{ subcmt.id }})">删除</button>
-                            {% endif %}
-                        </div>
-                    </li>
-                    {% endfor %}
-                </ul>
-                {% endif %}
-
-                <form method="post" action="{{ url_for('comment', image_id=image.id) }}" id="reply-form-{{ cmt.id }}" style="display:none;" class="mt-2">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <input type="hidden" name="parent_id" value="{{ cmt.id }}">
-                    <div class="mb-2">
-                        <textarea name="comment" maxlength="2000" class="form-control form-control-sm" required placeholder="回复内容" rows="2"></textarea>
+            {% if comments %}
+            <ul class="comment-list">
+                {% for cmt in comments %}
+                <li class="comment-item">
+                    <div class="comment-head">
+                        <span class="comment-author">{{ cmt.username or '匿名' }}</span>
+                        <span class="comment-time mono">{{ cmt.comment_time[:16] }}</span>
                     </div>
-                    <button type="submit" class="btn btn-sm btn-animated">发表回复</button>
-                </form>
-            </li>
-            {% endfor %}
-        </ul>
-        {% else %}
-        <p class="text-muted mb-0">暂无评论，快来抢沙发吧。</p>
-        {% endif %}
-    </div>
+                    <div class="comment-body">{{ cmt.comment }}</div>
+                    <div class="comment-actions">
+                        <button type="button" class="text-action" onclick="showReply({{ cmt.id }})">回复</button>
+                        <button type="button" class="text-action mono" onclick="likeComment({{ cmt.id }})">
+                            ♥ <span id="comment-like-{{ cmt.id }}">{{ cmt.likes }}</span>
+                        </button>
+                        {% if cmt.can_delete %}
+                        <button type="button" class="text-action danger" onclick="deleteComment({{ cmt.id }})">删除</button>
+                        {% endif %}
+                    </div>
+
+                    {% if cmt.replies %}
+                    <ul class="reply-list">
+                        {% for subcmt in cmt.replies %}
+                        <li>
+                            <div class="comment-head">
+                                <span class="comment-author">{{ subcmt.username or '匿名' }}</span>
+                                <span class="comment-time mono">{{ subcmt.comment_time[:16] }}</span>
+                            </div>
+                            <div class="comment-body">{{ subcmt.comment }}</div>
+                            <div class="comment-actions">
+                                <button type="button" class="text-action mono" onclick="likeComment({{ subcmt.id }})">
+                                    ♥ <span id="comment-like-{{ subcmt.id }}">{{ subcmt.likes }}</span>
+                                </button>
+                                {% if subcmt.can_delete %}
+                                <button type="button" class="text-action danger" onclick="deleteComment({{ subcmt.id }})">删除</button>
+                                {% endif %}
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+
+                    <form method="post" action="{{ url_for('comment', image_id=image.id) }}" id="reply-form-{{ cmt.id }}" class="reply-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="parent_id" value="{{ cmt.id }}">
+                        <textarea name="comment" maxlength="2000" class="textarea" style="min-height:60px;" required placeholder="回复 {{ cmt.username or '匿名' }}…"></textarea>
+                        <div style="display:flex; justify-content:flex-end; gap:6px;">
+                            <button type="button" class="btn btn-ghost btn-sm" onclick="showReply({{ cmt.id }})">取消</button>
+                            <button type="submit" class="btn btn-primary btn-sm">回复</button>
+                        </div>
+                    </form>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="empty-comments">暂无评论。</p>
+            {% endif %}
+        </section>
+    </aside>
 </div>
 {% endblock %}
 
@@ -202,7 +427,7 @@
 <script>
 function showReply(commentId) {
     const form = document.getElementById('reply-form-' + commentId);
-    if (form) form.style.display = form.style.display === 'none' ? 'block' : 'none';
+    if (form) form.classList.toggle('open');
 }
 
 function likeImage(imageId) {
@@ -212,8 +437,9 @@ function likeImage(imageId) {
             if (data.success) {
                 const el = document.getElementById('detail-like-count');
                 el.textContent = parseInt(el.textContent, 10) + 1;
+                window.showToast('已点赞');
             } else if (data.message) {
-                alert(data.message);
+                window.showToast(data.message);
             }
         });
 }
@@ -226,7 +452,7 @@ function likeComment(commentId) {
                 const el = document.getElementById('comment-like-' + commentId);
                 el.textContent = parseInt(el.textContent, 10) + 1;
             } else if (data.message) {
-                alert(data.message);
+                window.showToast(data.message);
             }
         });
 }
@@ -239,50 +465,52 @@ function deleteComment(commentId) {
             if (data.success) {
                 location.reload();
             } else {
-                alert(data.message || '删除失败');
+                window.showToast(data.message || '删除失败');
             }
         });
 }
 
 function deleteImage(imageId) {
-    if (!confirm('确定要删除该图片吗？')) return;
+    if (!confirm('确定要删除该作品吗？此操作无法撤销。')) return;
     window.csrfFetch('/delete/' + imageId, { method: 'POST' })
         .then(res => res.json())
         .then(data => {
             if (data.success) {
                 location.href = "{{ url_for('index') }}";
             } else {
-                alert(data.message || '删除失败');
+                window.showToast(data.message || '删除失败');
             }
         });
 }
 
 function toggleLikeUsers(imageId) {
-    const div = document.getElementById('like-users-' + imageId);
-    if (div.classList.contains('show')) {
-        div.classList.remove('show');
-        div.replaceChildren();
+    const box = document.getElementById('like-users-' + imageId);
+    if (box.classList.contains('open')) {
+        box.classList.remove('open');
+        box.replaceChildren();
         return;
     }
     fetch('/like_users/' + imageId)
         .then(res => res.json())
         .then(users => {
-            const box = document.createElement('div');
-            box.className = 'card card-body py-2 px-3 small';
+            box.replaceChildren();
             if (!Array.isArray(users) || users.length === 0) {
-                box.textContent = '暂无点赞';
+                box.textContent = '暂无点赞记录';
             } else {
+                const label = document.createElement('span');
+                label.textContent = '点赞：';
+                label.style.color = 'var(--text-muted)';
+                box.appendChild(label);
                 users.forEach((name, idx) => {
                     const span = document.createElement('span');
                     span.textContent = String(name);
                     box.appendChild(span);
                     if (idx < users.length - 1) {
-                        box.appendChild(document.createElement('br'));
+                        box.appendChild(document.createTextNode('、'));
                     }
                 });
             }
-            div.replaceChildren(box);
-            div.classList.add('show');
+            box.classList.add('open');
         });
 }
 </script>

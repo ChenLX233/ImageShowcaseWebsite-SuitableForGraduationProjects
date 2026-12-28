@@ -1,50 +1,58 @@
 {% extends "base.html" %}
-{% block title %}上传太频繁 - 摄影图片分享{% endblock %}
+{% block title %}上传过于频繁 — Gallery{% endblock %}
 
 {% block extra_css %}
 <style>
-    .limit-card {
-        max-width: 440px;
-        margin: 80px auto;
-        border-radius: 22px;
-        box-shadow: 0 8px 32px rgba(120, 90, 180, 0.16);
-        background: rgba(255, 255, 255, 0.96);
+    .limit-wrap {
+        max-width: 420px;
+        margin: 88px auto 0;
+        padding: 32px 28px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
         text-align: center;
-        padding: 2.4rem 2rem;
     }
-    body.night-mode .limit-card {
-        background: rgba(42, 44, 68, 0.96);
-        color: #eaeaea;
+
+    .limit-code {
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        color: var(--text-muted);
+        margin-bottom: 10px;
     }
+
     .limit-title {
-        font-size: 1.85rem;
-        font-weight: 800;
-        margin-bottom: 0.6rem;
-        color: #7c52f2;
+        margin: 0 0 8px;
+        font-size: 19px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
     }
-    body.night-mode .limit-title {
-        color: #54cfff;
+
+    .limit-desc {
+        margin: 0 0 24px;
+        font-size: 13.5px;
+        color: var(--text-muted);
+        line-height: 1.6;
     }
-    .highlight {
-        color: #e64980;
-        font-weight: 700;
+
+    .limit-actions {
+        display: flex;
+        justify-content: center;
+        gap: 8px;
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="container">
-    <div class="limit-card">
-        <div class="limit-title">上传频率限制</div>
-        <p class="mb-4">
-            {% if username %}<b>{{ username }}</b>，{% endif %}
-            您的上传操作过于频繁。<br>
-            <span class="highlight">2 分钟内仅允许上传一次图片</span>，请稍后再试。
-        </p>
-        <div class="d-flex justify-content-center gap-2">
-            <a href="{{ url_for('index') }}" class="btn btn-animated"><i class="bi bi-house-door me-1"></i>返回首页</a>
-            <a href="{{ url_for('upload') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-repeat me-1"></i>返回上传</a>
-        </div>
+<div class="limit-wrap">
+    <div class="limit-code mono">HTTP 429 · RATE LIMITED</div>
+    <h1 class="limit-title">上传太频繁</h1>
+    <p class="limit-desc">
+        {% if username %}<strong>{{ username }}</strong>，{% endif %}
+        为了减轻服务器负载，<strong>2 分钟内仅允许上传一次图片</strong>，请稍后再试。
+    </p>
+    <div class="limit-actions">
+        <a href="{{ url_for('index') }}" class="btn btn-primary">返回展厅</a>
+        <a href="{{ url_for('upload') }}" class="btn btn-outline">返回上传</a>
     </div>
 </div>
 {% endblock %}
